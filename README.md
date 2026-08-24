@@ -102,14 +102,21 @@ closed.
    - `VAPID_PRIVATE_KEY` — the "Private Key" from step 1
    - `VAPID_SUBJECT` — `mailto:<your admin email>`
    - `CRON_SECRET` — any random string, e.g. `openssl rand -hex 32`
-4. **Deploy the function:** `npx supabase functions deploy send-reminders`
-5. **Schedule the two cron jobs** — Supabase Dashboard → Database → Cron Jobs
-   → Create job, twice:
-   - Name `employee-reminder`, schedule `0 3 * * *` (9:00 Asia/Dhaka), HTTP
+4. **Deploy the functions:**
+   ```bash
+   npx supabase functions deploy send-reminders
+   npx supabase functions deploy auto-close-ordering
+   ```
+5. **Schedule the three cron jobs** — Supabase Dashboard → Database → Cron Jobs
+   → Create job, three times (all using the same `CRON_SECRET` header):
+   - Name `employee-reminder`, schedule `0 3 * * *` (9:00 Asia/Dhaka = 03:00 UTC), HTTP
      request to `https://<project-ref>.supabase.co/functions/v1/send-reminders`,
      header `x-cron-secret: <the CRON_SECRET value>`, body `{"kind":"employee-reminder"}`
-   - Name `admin-reminder`, schedule `30 4 * * *` (10:30 Asia/Dhaka), same URL
+   - Name `admin-reminder`, schedule `30 4 * * *` (10:30 Asia/Dhaka = 04:30 UTC), same URL
      and header, body `{"kind":"admin-reminder"}`
+   - Name `auto-close-ordering`, schedule `0 5 * * *` (11:00 Asia/Dhaka = 05:00 UTC), HTTP
+     request to `https://<project-ref>.supabase.co/functions/v1/auto-close-ordering`,
+     header `x-cron-secret: <the CRON_SECRET value>`, body `{}`
 
 ## Android push (FCM) setup
 

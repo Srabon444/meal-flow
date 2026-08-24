@@ -65,7 +65,28 @@
     }
   }
 
-  onMount(load);
+  onMount(() => {
+    load();
+    // Watch ordering_pause in real-time so that when admin manually closes
+    // ordering (or the 11am auto-close cron fires), the card updates
+    // immediately on every platform — web, desktop, and Android — without
+    // requiring a page refresh.
+    const today = localToday();
+    const pauseChannel = supabase
+      .channel('ordering-pause-card')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'ordering_pause', filter: `paused_date=eq.${today}` },
+        () => { paused = true; }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'ordering_pause', filter: `paused_date=eq.${today}` },
+        () => { paused = false; }
+      )
+      .subscribe();
+    return () => void supabase.removeChannel(pauseChannel);
+  });
   onDestroy(() => donutChart?.destroy());
 
   export function refresh() {

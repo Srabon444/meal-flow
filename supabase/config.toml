@@ -419,6 +419,12 @@ enabled = true
 # x-cron-secret header checked in the function body instead.
 verify_jwt = false
 
+[functions.auto-close-ordering]
+enabled = true
+# Cron-only endpoint — closes ordering at 11:00 Asia/Dhaka (05:00 UTC) daily.
+# Auth is the x-cron-secret header checked in the function body instead.
+verify_jwt = false
+
 [functions.admin-create-employee]
 enabled = true
 verify_jwt = false

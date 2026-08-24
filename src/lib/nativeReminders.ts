@@ -94,12 +94,13 @@ async function checkAdminReminder(userId: string): Promise<void> {
   }
 }
 
-// Android has no background push (no FCM), so the admin's on-demand "notify
-// to order" broadcast (see notify-order edge function) only reaches an
-// Android app that's open — via this Realtime subscription on the row it
-// inserts, same constraint as the scheduled reminders above.
+// Android and Desktop: the admin's on-demand "notify to order" broadcast
+// (see notify-order edge function) reaches any open Tauri app — Android or
+// desktop — via this Realtime subscription on the row it inserts.
+// Web gets a real push via the service worker instead (push.ts).
 function initOrderBroadcastListener(): () => void {
-  void ensureOrderBroadcastChannel();
+  // Only Android needs the channel setup (sound/importance grouping).
+  if (isTauriAndroid()) void ensureOrderBroadcastChannel();
   const channel = supabase
     .channel('order-broadcast-listener')
     .on(
@@ -110,8 +111,10 @@ function initOrderBroadcastListener(): () => void {
           let granted = await isPermissionGranted();
           if (!granted) granted = (await requestPermission()) === 'granted';
           if (!granted) return;
+          // channelId is Android-only — desktop notification plugin
+          // doesn't support channels and will error if one is passed.
           sendNotification({
-            channelId: ORDER_BROADCAST_CHANNEL_ID,
+            ...(isTauriAndroid() ? { channelId: ORDER_BROADCAST_CHANNEL_ID } : {}),
             title: 'MealFlow',
             body: 'Time to order your meal!'
           });
@@ -125,9 +128,9 @@ function initOrderBroadcastListener(): () => void {
 /** Starts the foreground reminder loop: everyone gets the 9am "haven't ordered"
  *  check, admins additionally get the 10:30am "ordering still open" check. Runs on
  *  any Tauri build (desktop or Android) — web already gets real push instead (see
- *  push.ts). The on-demand order-broadcast listener and FCM stay Android-only:
- *  desktop has no FCM registration and wasn't asked to get the on-demand broadcast,
- *  only this scheduled check. Returns a cleanup function for onDestroy. */
+ *  push.ts). Employees (Android + desktop) also get the on-demand order-broadcast
+ *  listener; FCM token registration stays Android-only. Returns a cleanup function
+ *  for onDestroy. */
 export function initNativeReminders(userId: string, role: 'employee' | 'admin'): () => void {
   if (!isTauriNative()) return () => {};
   const check = () => {
@@ -136,7 +139,10 @@ export function initNativeReminders(userId: string, role: 'employee' | 'admin'):
   };
   check();
   const interval = setInterval(check, 15 * 60 * 1000);
-  const stopBroadcastListener = role === 'employee' && isTauriAndroid() ? initOrderBroadcastListener() : () => {};
+  // Both Android and Desktop get the order broadcast listener — web gets a
+  // real push via the service worker (push.ts) so doesn't need this.
+  const stopBroadcastListener =
+    role === 'employee' && isTauriNative() ? initOrderBroadcastListener() : () => {};
   return () => {
     clearInterval(interval);
     stopBroadcastListener();
