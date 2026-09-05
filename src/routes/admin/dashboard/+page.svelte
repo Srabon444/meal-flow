@@ -94,7 +94,7 @@
 
 <div class="mb-8">
   <p class="font-display text-xs tracking-[0.3em] text-stamp uppercase mb-2">Your meal</p>
-  <MealOrderCard bind:this={mealCard} userId={adminId} />
+  <MealOrderCard bind:this={mealCard} userId={adminId} onOrdered={load} />
 </div>
 
 <div class="ticket mb-8 px-6 py-5">

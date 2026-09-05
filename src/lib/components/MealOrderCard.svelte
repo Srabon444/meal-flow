@@ -7,7 +7,7 @@
 
   Chart.register(DoughnutController, ArcElement, Tooltip, Legend);
 
-  let { userId }: { userId: string } = $props();
+  let { userId, onOrdered }: { userId: string; onOrdered?: () => void } = $props();
 
   type TodayEntry = { id: string; entry_date: string; status: string; rate_applied: number };
 
@@ -109,6 +109,7 @@
       return;
     }
     await load();
+    onOrdered?.();
   }
 </script>
 
